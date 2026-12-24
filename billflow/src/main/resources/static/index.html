@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>BillFlow — Smart GST Billing</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f4f6fb; --surface: #ffffff; --sidebar: #0b1120; --sidebar-hover: #172036;
+            --text: #0f172a; --muted: #64748b; --border: #e2e8f0;
+            --accent: #4f46e5; --accent-hover: #4338ca; --green: #10b981; --red: #ef4444; --blue: #3b82f6;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+        body { background: var(--bg); color: var(--text); display: flex; min-height: 100vh; }
+
+        /* Sidebar */
+        .sidebar { width: 248px; background: var(--sidebar); color: #fff; padding: 24px 18px; display: flex; flex-direction: column; gap: 24px; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+        .logo-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #6366f1, #10b981); display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+        .nav-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #64748b; margin-bottom: 8px; padding-left: 10px; }
+        .nav-btn { width: 100%; background: transparent; border: none; color: #cbd5e1; padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 14px; font-weight: 500; margin-bottom: 4px; transition: 0.15s; }
+        .nav-btn:hover, .nav-btn.active { background: var(--sidebar-hover); color: #fff; }
+        .nav-count { background: #1e293b; color: #94a3b8; font-size: 12px; padding: 2px 8px; border-radius: 999px; font-family: 'JetBrains Mono', monospace; }
+        .nav-btn.active .nav-count { background: var(--accent); color: #fff; }
+        .sidebar-actions { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+
+        /* Main Workspace */
+        .main { flex: 1; padding: 28px 36px; overflow-y: auto; }
+        .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; gap: 16px; flex-wrap: wrap; }
+        .topbar h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.4px; }
+        .topbar p { color: var(--muted); font-size: 14px; margin-top: 2px; }
+        .btn { background: var(--accent); color: #fff; border: none; padding: 10px 16px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
+        .btn:hover { background: var(--accent-hover); transform: translateY(-1px); }
+        .btn-outline { background: transparent; border: 1px solid #334155; color: #e2e8f0; }
+        .btn-outline:hover { background: #1e293b; transform: none; }
+        .btn-sm { padding: 6px 11px; font-size: 12px; border-radius: 8px; }
+        .btn-pay { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .btn-pay:hover { background: #d1fae5; transform: none; }
+        .btn-pdf { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; text-decoration: none; }
+        .btn-pdf:hover { background: #e2e8f0; transform: none; }
+
+        /* KPI Cards */
+        .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-bottom: 24px; }
+        .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; position: relative; overflow: hidden; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+        .kpi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: var(--accent); }
+        .kpi.green::before { background: var(--green); }
+        .kpi.red::before { background: var(--red); }
+        .kpi-label { font-size: 13px; color: var(--muted); font-weight: 500; }
+        .kpi-val { font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 600; margin-top: 8px; color: var(--text); }
+        .progress-wrap { margin-top: 12px; }
+        .progress-bar { height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--green); width: 0%; transition: width 0.4s ease; }
+        .progress-text { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+        /* Table Panel */
+        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(15,23,42,0.04); }
+        .panel-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .search { padding: 9px 14px; border: 1px solid var(--border); border-radius: 10px; width: 260px; font-size: 14px; outline: none; }
+        .search:focus { border-color: var(--accent); }
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); padding: 13px 20px; background: #f8fafc; border-bottom: 1px solid var(--border); }
+        td { padding: 15px 20px; border-bottom: 1px solid var(--border); font-size: 14px; vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #fafbff; }
+        .mono { font-family: 'JetBrains Mono', monospace; font-weight: 500; }
+        .client-sub { font-size: 12px; color: var(--muted); }
+        .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+        .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; }
+        .PAID { background: #ecfdf5; color: #047857; } .PAID::before { background: #10b981; }
+        .SENT { background: #eff6ff; color: #1d4ed8; } .SENT::before { background: #3b82f6; }
+        .OVERDUE { background: #fef2f2; color: #b91c1c; } .OVERDUE::before { background: #ef4444; }
+        .actions { display: flex; gap: 8px; }
+
+        /* Modal */
+        .modal-bg { position: fixed; inset: 0; background: rgba(15,23,42,0.55); backdrop-filter: blur(4px); display: none; place-items: center; z-index: 50; padding: 16px; }
+        .modal-bg.open { display: grid; }
+        .modal { background: #fff; width: 100%; max-width: 480px; border-radius: 18px; padding: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
+        .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .close-btn { background: none; border: none; font-size: 22px; color: var(--muted); cursor: pointer; }
+        .field { margin-bottom: 12px; }
+        .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+        .field input, .field select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; outline: none; }
+        .field input:focus, .field select:focus { border-color: var(--accent); }
+        .row-3 { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 10px; }
+        .preview-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 12px 14px; margin: 14px 0; font-size: 13px; display: flex; justify-content: space-between; }
+        .preview-box strong { font-family: 'JetBrains Mono', monospace; color: var(--accent); font-size: 15px; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 24px; right: 24px; background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 14px; font-weight: 500; opacity: 0; transform: translateY(10px); transition: 0.25s; pointer-events: none; z-index: 60; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        @media (max-width: 860px) {
+            body { flex-direction: column; }
+            .sidebar { width: 100%; }
+            .kpis { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<aside class="sidebar">
+    <div class="brand"><div class="logo-mark">B</div>BillFlow</div>
+    <div>
+        <div class="nav-label">Invoices</div>
+        <button class="nav-btn active" onclick="setFilter('ALL', this)"><span>All Invoices</span><span class="nav-count" id="cnt-ALL">0</span></button>
+        <button class="nav-btn" onclick="setFilter('PAID', this)"><span>Paid</span><span class="nav-count" id="cnt-PAID">0</span></button>
+        <button class="nav-btn" onclick="setFilter('SENT', this)"><span>Sent</span><span class="nav-count" id="cnt-SENT">0</span></button>
+        <button class="nav-btn" onclick="setFilter('OVERDUE', this)"><span>Overdue</span><span class="nav-count" id="cnt-OVERDUE">0</span></button>
+    </div>
+    <div class="sidebar-actions">
+        <button class="btn" onclick="openModal('invoiceModal')">+ New Invoice</button>
+        <button class="btn btn-outline" onclick="openModal('clientModal')">+ Add Client</button>
+    </div>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <div>
+            <h1>Billing Overview</h1>
+            <p>Track GST invoices, client dues, and real-time cash flow.</p>
+        </div>
+        <button class="btn" onclick="openModal('invoiceModal')">+ Create Invoice</button>
+    </div>
+
+    <section class="kpis">
+        <div class="kpi">
+            <div class="kpi-label">Total Billed</div>
+            <div class="kpi-val" id="totalBilled">₹0.00</div>
+            <div class="progress-text" id="invoiceCountText">0 total invoices</div>
+        </div>
+        <div class="kpi green">
+            <div class="kpi-label">Total Collected</div>
+            <div class="kpi-val" id="totalCollected">₹0.00</div>
+            <div class="progress-wrap">
+                <div class="progress-bar"><div class="progress-fill" id="collectionBar"></div></div>
+                <div class="progress-text" id="collectionPct">0% collection rate</div>
+            </div>
+        </div>
+        <div class="kpi red">
+            <div class="kpi-label">Pending Dues</div>
+            <div class="kpi-val" id="pendingDues">₹0.00</div>
+            <div class="progress-text" id="overdueAlertText">All caught up</div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <strong id="tableTitle">All Invoices</strong>
+            <input class="search" id="searchInput" placeholder="Search by client or invoice #..." oninput="renderTable()" />
+        </div>
+        <table>
+            <thead>
+            <tr><th>Invoice</th><th>Client</th><th>Due Date</th><th>Amount (Incl. GST)</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="invoiceTable"></tbody>
+        </table>
+    </section>
+</main>
+
+<!-- Add Client Modal -->
+<div class="modal-bg" id="clientModal">
+    <div class="modal">
+        <div class="modal-head"><h3>Add New Client</h3><button class="close-btn" onclick="closeModal('clientModal')">&times;</button></div>
+        <div class="field"><label>Company / Client Name</label><input id="cName" placeholder="e.g. Meenakshi Textiles" /></div>
+        <div class="field"><label>Email Address</label><input id="cEmail" type="email" placeholder="accounts@company.in" /></div>
+        <div class="field"><label>GSTIN (Optional)</label><input id="cGstin" placeholder="33AABCM1234F1Z5" /></div>
+        <button class="btn" style="width:100%; margin-top:6px;" onclick="addClient()">Save Client</button>
+    </div>
+</div>
+
+<!-- Create Invoice Modal -->
+<div class="modal-bg" id="invoiceModal">
+    <div class="modal">
+        <div class="modal-head"><h3>Create GST Invoice</h3><button class="close-btn" onclick="closeModal('invoiceModal')">&times;</button></div>
+        <div class="field"><label>Select Client</label><select id="clientSelect"></select></div>
+        <div class="field"><label>Item / Service Description</label><input id="itemDesc" placeholder="e.g. Cloud Consulting Retainer" /></div>
+        <div class="row-3">
+            <div class="field"><label>Qty</label><input id="itemQty" type="number" value="1" min="1" oninput="updatePreview()" /></div>
+            <div class="field"><label>Unit Price (₹)</label><input id="itemPrice" type="number" placeholder="5000" oninput="updatePreview()" /></div>
+            <div class="field"><label>GST (%)</label><input id="gstRate" type="number" value="18" oninput="updatePreview()" /></div>
+        </div>
+        <div class="field"><label>Due Date</label><input id="dueDate" type="date" /></div>
+        <div class="preview-box">
+            <span>Estimated Grand Total</span>
+            <strong id="liveTotal">₹0.00</strong>
+        </div>
+        <button class="btn" style="width:100%;" onclick="createInvoice()">Generate Invoice</button>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
